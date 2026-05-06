@@ -1,0 +1,33 @@
+#!/bin/bash
+exec > >(tee /var/log/user_data.log|logger -t user-data -s 2>/dev/console) 2>&1
+
+echo "Waiting for VPN Server to be ready..."
+sleep 60
+
+# Install OpenVPN
+apt-get update
+apt-get install -y openvpn
+
+# Setup the Private Key to pull the config
+echo "${private_key}" > /home/ubuntu/id_rsa.pem
+chmod 600 /home/ubuntu/id_rsa.pem
+chown ubuntu:ubuntu /home/ubuntu/id_rsa.pem
+
+# Pull the config from the VPN server
+echo "Pulling OVPN config..."
+scp -i /home/ubuntu/id_rsa.pem -o StrictHostKeyChecking=no ubuntu@${vpn_server_ip}:/root/client1.ovpn /etc/openvpn/client.conf
+
+# Start OpenVPN Client
+echo "Starting OpenVPN..."
+systemctl start openvpn@client
+sleep 10
+
+# PROVE SPLIT TUNNEL
+echo "--- RESULTS ---"
+echo "INTERNAL PING TO TARGET (${target_ip}):"
+ping -c 4 ${target_ip} || echo "PING FAILED"
+
+echo "EXTERNAL IP CHECK (Should be EC2 IP, not VPN IP):"
+curl -s ifconfig.me
+echo ""
+echo "--- TEST COMPLETE ---"

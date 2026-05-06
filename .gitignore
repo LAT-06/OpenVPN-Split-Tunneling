@@ -1,0 +1,19 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfplan
+*.tftvars
+
+# Sensitive Data (The generated SSH key)
+id_rsa.pem
+
+# Generated VPN Profiles
+*.ovpn
+
+# OS Specific
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
